@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 interface WeatherData {
   temperature: number;
   precipitation: number;
+  sunrise: string;
+  sunset: string;
 }
 
 function RainDrop({ index }: { index: number }) {
@@ -40,13 +42,19 @@ export default function WeatherWidget() {
     async function fetchWeather() {
       try {
         const res = await fetch(
-          'https://api.open-meteo.com/v1/forecast?latitude=35.6762&longitude=139.6503&current=temperature_2m,precipitation&timezone=Asia%2FTokyo'
+          'https://api.open-meteo.com/v1/forecast?latitude=35.6762&longitude=139.6503&current=temperature_2m,precipitation&daily=sunrise,sunset&timezone=Asia%2FTokyo&forecast_days=1'
         );
         if (!res.ok) throw new Error();
         const data = await res.json();
+        const formatTime = (iso: string) =>
+          new Date(iso).toLocaleTimeString('en-US', {
+            hour: 'numeric', minute: '2-digit', hour12: true,
+          });
         setWeather({
           temperature: Math.round(data.current.temperature_2m),
           precipitation: data.current.precipitation,
+          sunrise: formatTime(data.daily.sunrise[0]),
+          sunset: formatTime(data.daily.sunset[0]),
         });
       } catch {
         setError(true);
@@ -135,9 +143,15 @@ export default function WeatherWidget() {
               </div>
             </div>
 
-            <div>
-              <div className="text-lg font-semibold">Tokyo</div>
-              <div className="text-lg font-semibold">Japan</div>
+            <div className="flex flex-col gap-2">
+              <div className="flex gap-4 text-sm font-semibold text-white/80">
+                <span>↑ {weather.sunrise}</span>
+                <span>↓ {weather.sunset}</span>
+              </div>
+              <div>
+                <div className="text-lg font-semibold">Tokyo</div>
+                <div className="text-lg font-semibold">Japan</div>
+              </div>
             </div>
           </>
         )}
